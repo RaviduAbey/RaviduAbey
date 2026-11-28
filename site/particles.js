@@ -58,12 +58,15 @@
     o.drawImage(img, ox / step, oy / step, dw / step, dh / step);
     const data = o.getImageData(0, 0, cols, rows).data;
 
+    let hasAlpha = false;
+    for (let k = 3; k < data.length; k += 4) { if (data[k] < 250) { hasAlpha = true; break; } }
     const keep = [];
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < cols; i++) {
         const k = (j * cols + i) * 4;
         const l = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
-        if (l < 0.035) continue; // near-black: nothing to see, skip the work
+        if (data[k + 3] < 110) continue;          // transparent (a cut-out photo): no particle
+        if (!hasAlpha && l < 0.035) continue;    // near-black on an opaque photo: skip the work
         keep.push(i, j, k);
       }
     }

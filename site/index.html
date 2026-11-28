@@ -14,8 +14,9 @@
   <meta property="og:image" content="https://ravabe99.pages.dev/share.jpg">
   <meta property="og:url" content="https://ravabe99.pages.dev/">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="fonts/archivo-wide-caps.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/ravidu.jpg" imagesrcset="assets/ravidu-sm.jpg 560w, assets/ravidu.jpg 1024w" imagesizes="(max-width: 900px) 100vw, 60vw">
+  <link rel="preload" as="image" href="assets/ravidu-cut.webp" imagesrcset="assets/ravidu-cut-sm.webp 560w, assets/ravidu-cut.webp 1024w" imagesizes="(max-width: 900px) 92vw, 40vw">
   <link rel="stylesheet" href="styles.css">
   <script>
     document.documentElement.classList.add('js');
@@ -28,6 +29,7 @@
   </script>
   <script src="particles.js" defer></script>
   <script src="main.js" defer></script>
+  <script src="hero.js" defer></script>
   <script src="motion.js" defer></script>
 </head>
 <body>
@@ -79,31 +81,31 @@
 
   <main id="main">
     <!-- HERO -->
-    <section class="hero" id="top" aria-label="Introduction">
-      <figure class="portrait" data-lens>
-        <img class="portrait__img" src="assets/ravidu.jpg" srcset="assets/ravidu-sm.jpg 560w, assets/ravidu.jpg 1024w" sizes="(max-width: 900px) 100vw, 60vw" alt="Portrait of Ravidu Sadaruwan Abeywardana in a dark ceremonial coat against a red wall" width="1024" height="1536" fetchpriority="high" data-portrait>
+    <section class="hero hero--vg" id="top" aria-labelledby="hero-title" data-vg>
+      <h1 id="hero-title" class="vg-name">
+        <span class="sr">Ravidu Sadaruwan Abeywardana, business and data analyst in Melbourne</span>
+        <span class="vg-name__word" aria-hidden="true" data-fit><span>R</span><span>A</span><span>V</span><span>I</span><span>D</span><span>U</span></span>
+      </h1>
+
+      <figure class="portrait vg-portrait" data-lens>
+        <img class="portrait__img" src="assets/ravidu-cut.webp" srcset="assets/ravidu-cut-sm.webp 560w, assets/ravidu-cut.webp 1024w" sizes="(max-width: 900px) 92vw, 40vw" alt="Portrait of Ravidu Sadaruwan Abeywardana in a dark ceremonial coat with medals" width="1024" height="1180" fetchpriority="high" data-portrait>
       </figure>
 
-      <div class="hero__copy">
-        <h1 class="hero__title" data-side="analytics">
-          <span class="ln"><span>Finding the</span></span>
-          <span class="ln"><span><em>numbers</em> that</span></span>
-          <span class="ln"><span>move a business.</span></span>
-        </h1>
-        <h1 class="hero__title" data-side="apps">
-          <span class="ln"><span>Building the</span></span>
-          <span class="ln"><span><em>apps</em> that run</span></span>
-          <span class="ln"><span>on the numbers.</span></span>
-        </h1>
-        <p class="hero__lede" data-side="analytics"><strong>Ravidu Sadaruwan Abeywardana</strong>, business and data analyst in Melbourne. ERP, BI, marketing and AI automation, in one person.</p>
-        <p class="hero__lede" data-side="apps"><strong>Ravidu Sadaruwan Abeywardana</strong>, building websites, apps and AI tools in Melbourne: chatbots, automations and the dashboards behind them.</p>
-        <div class="hero__actions">
-          <a class="pill pill--ghost" href="#work" data-work-link>See the work</a>
+      <div class="vg-foot">
+        <div class="vg-stat" data-side="analytics">
+          <p class="vg-num">99%</p>
+          <p class="vg-cap">Of a $2,000,000 stock discrepancy cleared at Milwaukee Tool, down to $20,000.</p>
+        </div>
+        <div class="vg-stat" data-side="apps">
+          <p class="vg-num">04</p>
+          <p class="vg-cap">Businesses running on a website or app I built, from cab bookings to car rentals.</p>
+        </div>
+        <div class="vg-right">
+          <p class="vg-cap" data-side="analytics">Business &amp; data analyst<br>Melbourne, Victoria</p>
+          <p class="vg-cap" data-side="apps">Apps &amp; websites<br>Melbourne, Victoria</p>
+          <a class="vg-link" href="#work" data-work-link>See the work<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
       </div>
-
-      <p class="hero__hint" aria-hidden="true"><svg class="ico"><use href="#i-lens"/></svg><span class="hint-fine">Move your cursor through the portrait</span><span class="hint-touch">Touch the portrait</span></p>
-      <p class="hero__side" aria-hidden="true">Melbourne · Victoria</p>
     </section>
 
     <!-- APPROACH: lights up as you read -->
