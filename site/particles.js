@@ -1,224 +1,217 @@
-/* Particle portrait
-   The hero photo is sampled into a fine grid of particles in the photo's
-   own colours. They gather into the portrait once the page is ready, part
-   around the pointer and spring back, and drift away as the hero scrolls
-   out of view. Drawn straight into a pixel buffer so a fine grid stays smooth. */
+/* Portrait disintegration.
+   The photo stays a sharp image at rest. Scrolling past the hero crumbles it
+   into dust from the right, carried off up and to the right; scrolling back
+   brings the dust home. A cursor or finger crumbles the spot it touches; that
+   dust drifts off and the hole fills back in a couple of seconds later.
+
+   Two canvases sit over the photo while anything is crumbling:
+   - crumb: the photo itself with soft holes punched where pieces have left
+   - dust:  the loose pieces, drawn into a pixel buffer */
 
 (() => {
   const fig = document.querySelector('[data-lens]');
   const img = fig && fig.querySelector('[data-portrait]');
   if (!fig || !img) return;
-
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) return;
-  canvas.className = 'portrait__particles';
-  canvas.setAttribute('aria-hidden', 'true');
-  fig.appendChild(canvas);
-
-  const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return; // the photo simply stays put
 
-  let W = 0, H = 0, n = 0, step = 4, dot = 3, dpr = 1;
-  let x, y, hx, hy, vx, vy, delay, sdx, sdy, col;
-  let frame, buf;
-  let raf = 0, t0 = 0, built = false, scrollP = 0;
-  const mouse = { x: -9999, y: -9999, on: false, r: 110 };
-
-  const parsePos = () => {
-    const p = getComputedStyle(img).objectPosition.split(' ');
-    const f = (s, d) => (s && s.endsWith('%') ? parseFloat(s) / 100 : d);
-    return [f(p[0], 0.5), f(p[1], 0.12)];
+  const mk = (cls) => {
+    const c = document.createElement('canvas');
+    c.className = cls; c.setAttribute('aria-hidden', 'true');
+    fig.appendChild(c);
+    return c;
   };
+  const crumb = mk('portrait__crumb');
+  const dust = mk('portrait__dust');
+  const cctx = crumb.getContext('2d');
+  const dctx = dust.getContext('2d');
+  const holes = document.createElement('canvas');
+  const hctx = holes.getContext('2d');
+  if (!cctx || !dctx || !hctx) return;
+  fig.style.touchAction = 'pan-y';
+
+  const little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+  const pack = (r, g, b, a) => (little ? ((a << 24) | (b << 16) | (g << 8) | r) : ((r << 24) | (g << 16) | (b << 8) | a)) >>> 0;
+
+  // geometry
+  let cw = 0, ch = 0, dpr = 1, W = 0, H = 0;
+  let cols = 0, rows = 0, step = 4; // grid in CSS px
+  // pieces
+  let n = 0, cell, hx, hy, col, rgb, thr, vx, vy, spin, touchT;
+  let hole, holeData, dustImg, dustBuf;
+  let built = false, raf = 0, scrollP = 0;
+  const pointer = { on: false };
+  const R = () => Math.max(20, Math.min(36, cw * 0.055)); // touch radius, CSS px
 
   function build() {
     const r = fig.getBoundingClientRect();
-    const cw = r.width, ch = r.height;
+    cw = r.width; ch = r.height;
     if (!cw || !ch || !img.naturalWidth) return false;
-    // draw at the screen's real pixel density so dots never get resampled into a plaid
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     W = Math.round(cw * dpr); H = Math.round(ch * dpr);
-    canvas.width = W; canvas.height = H;
-    canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-    frame = ctx.createImageData(W, H);
-    buf = new Uint32Array(frame.data.buffer);
+    for (const c of [crumb, dust]) { c.width = W; c.height = H; c.style.width = cw + 'px'; c.style.height = ch + 'px'; }
 
-    // where the photo sits under object-fit: cover
-    const [px, py] = parsePos();
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    const ox = (W - dw) * px, oy = (H - dh) * py;
+    step = cw < 520 ? 3.5 : 4;
+    cols = Math.ceil(cw / step); rows = Math.ceil(ch / step);
+    holes.width = cols; holes.height = rows;
+    hole = hctx.createImageData(cols, rows);
+    holeData = new Uint32Array(hole.data.buffer);
+    dustImg = dctx.createImageData(W, H);
+    dustBuf = new Uint32Array(dustImg.data.buffer);
 
-    step = Math.max(4, Math.round(4 * dpr)); dot = step - Math.max(1, Math.round(dpr));
-    const cols = Math.floor(W / step), rows = Math.floor(H / step);
+    // sample the photo once per cell
     const off = document.createElement('canvas');
     off.width = cols; off.height = rows;
     const o = off.getContext('2d', { willReadFrequently: true });
-    o.imageSmoothingQuality = 'high';
-    o.drawImage(img, ox / step, oy / step, dw / step, dh / step);
+    o.drawImage(img, 0, 0, cols, rows);
     const data = o.getImageData(0, 0, cols, rows).data;
-
-    let hasAlpha = false;
-    for (let k = 3; k < data.length; k += 4) { if (data[k] < 250) { hasAlpha = true; break; } }
     const keep = [];
-    for (let j = 0; j < rows; j++) {
-      for (let i = 0; i < cols; i++) {
-        const k = (j * cols + i) * 4;
-        const l = (0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]) / 255;
-        if (data[k + 3] < 110) continue;          // transparent (a cut-out photo): no particle
-        if (!hasAlpha && l < 0.035) continue;    // near-black on an opaque photo: skip the work
-        keep.push(i, j, k);
-      }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const k = (j * cols + i) * 4;
+      if (data[k + 3] > 110) keep.push(j * cols + i);
     }
-    n = keep.length / 3;
-    x = new Float32Array(n); y = new Float32Array(n);
-    hx = new Float32Array(n); hy = new Float32Array(n);
-    vx = new Float32Array(n); vy = new Float32Array(n);
-    delay = new Float32Array(n); sdx = new Float32Array(n); sdy = new Float32Array(n);
-    col = new Uint32Array(n);
-    const little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+    n = keep.length;
+    cell = new Uint32Array(n); hx = new Float32Array(n); hy = new Float32Array(n);
+    col = new Uint32Array(n); rgb = new Uint8Array(n * 3);
+    thr = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); spin = new Float32Array(n);
+    touchT = new Float64Array(n).fill(-1e9);
     for (let q = 0; q < n; q++) {
-      const i = keep[q * 3], j = keep[q * 3 + 1], k = keep[q * 3 + 2];
-      hx[q] = i * step; hy[q] = j * step;
-      // the photo's own colour, lifted a touch so it reads on the dark page
-      const rr = Math.min(255, data[k] * 1.08), gg = Math.min(255, data[k + 1] * 1.08), bb = Math.min(255, data[k + 2] * 1.08);
-      col[q] = little ? ((255 << 24) | (bb << 16) | (gg << 8) | rr) >>> 0 : ((rr << 24) | (gg << 16) | (bb << 8) | 255) >>> 0;
-      const sa = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3;
-      const sm = (0.25 + Math.random() * 0.85) * H * 0.55;
-      sdx[q] = Math.cos(sa) * sm + (hx[q] - W * 0.6) * 0.35;
-      sdy[q] = Math.sin(sa) * sm;
-      if (reduce || built) { x[q] = hx[q]; y[q] = hy[q]; }
-      else {
-        const a = Math.random() * Math.PI * 2, d = 0.35 + Math.random() * 0.9;
-        x[q] = W * 0.62 + Math.cos(a) * W * d;
-        y[q] = H * 0.55 + Math.sin(a) * H * d * 0.7;
-        delay[q] = (hy[q] / H) * 0.55 + Math.random() * 0.55;
-      }
+      const c = keep[q], i = c % cols, j = (c / cols) | 0, k = c * 4;
+      cell[q] = c; hx[q] = (i + 0.5) * step; hy[q] = (j + 0.5) * step;
+      const ash = (v, a) => Math.min(255, Math.round(v * 0.62 + a * 0.38 + 18));
+      rgb[q * 3] = ash(data[k], 214); rgb[q * 3 + 1] = ash(data[k + 1], 176); rgb[q * 3 + 2] = ash(data[k + 2], 150);
+      col[q] = pack(rgb[q * 3], rgb[q * 3 + 1], rgb[q * 3 + 2], 255);
+      // scroll: the right side goes first, with a ragged, dusty front
+      thr[q] = 0.62 * (1 - hx[q] / cw) + 0.38 * Math.random();
+      // each piece's way out: mostly up and to the right, a little scatter
+      const a = -0.55 + (Math.random() - 0.5) * 1.1;
+      const s = 0.55 + Math.random() * 0.9;
+      vx[q] = Math.cos(a) * s; vy[q] = Math.sin(a) * s;
+      spin[q] = Math.random() * Math.PI * 2;
     }
-    mouse.r = Math.max(60, Math.min(110, cw * 0.1)) * dpr;
     return true;
   }
 
-  function draw() {
-    buf.fill(0);
-    const fade = 1 - scrollP * 0.8;
-    const aMul = Math.round(255 * fade);
-    const little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-    for (let q = 0; q < n; q++) {
-      const px = (x[q] + 0.5) | 0, py = (y[q] + 0.5) | 0;
-      if (px < 0 || py < 0 || px >= W - dot || py >= H - dot) continue;
-      let c = col[q];
-      if (aMul < 255) {
-        // premultiplied-free alpha: just set the alpha byte
-        c = little ? ((c & 0x00ffffff) | (aMul << 24)) >>> 0 : ((c & 0xffffff00) | aMul) >>> 0;
-      }
-      let row = py * W + px;
-      for (let dy = 0; dy < dot; dy++, row += W) {
-        for (let dx = 0; dx < dot; dx++) buf[row + dx] = c;
-      }
-    }
-    ctx.putImageData(frame, 0, 0);
-  }
+  const ease = (t) => t * t * (3 - 2 * t);
 
-  function tick(now) {
-    const t = (now - t0) / 1000;
-    let moving = false;
-    const R = mouse.r, R2 = R * R, sp = scrollP;
+  function frame(now) {
+    const t = now / 1000;
+    holeData.fill(0);
+    dustBuf.fill(0);
+    let active = false;
+    const sp = scrollP * 1.32; // so every piece has left before the hero is gone
+    const SPAN = 0.28;         // how much scroll one piece takes to blow away
+    const TOUCH_FLY = 1.9, TOUCH_BACK = 1.35, TOUCH_FILL = 0.5;
+    const ds = Math.max(2, Math.round(step * dpr * 0.8)); // dust grain size, device px
+
     for (let q = 0; q < n; q++) {
-      const k = t > delay[q] ? 0.06 : 0.0025;
-      const tx = hx[q] + sdx[q] * sp, ty = hy[q] + sdy[q] * sp;
-      let ax = (tx - x[q]) * k, ay = (ty - y[q]) * k;
-      if (mouse.on) {
-        const dx = x[q] - mouse.x, dy = y[q] - mouse.y, d2 = dx * dx + dy * dy;
-        if (d2 < R2 && d2 > 0.01) {
-          const d = Math.sqrt(d2), f = (1 - d / R) * (1 - d / R) * 4.2;
-          ax += (dx / d) * f - (dy / d) * f * 0.18;
-          ay += (dy / d) * f + (dx / d) * f * 0.18;
+      let hA = 0, dx = 0, dy = 0, dA = 0;
+      // scroll crumble (reversible: a pure function of scroll)
+      const u = (sp - thr[q]) / SPAN;
+      if (u > 0) {
+        hA = 1;
+        if (u < 1) {
+          const k = ease(u);
+          const dist = k * k * cw * 0.95;
+          dx = vx[q] * dist + Math.sin(spin[q] + k * 6) * k * 10;
+          dy = vy[q] * dist - k * 26;
+          dA = 1 - k;
         }
       }
-      vx[q] = (vx[q] + ax) * 0.84;
-      vy[q] = (vy[q] + ay) * 0.84;
-      x[q] += vx[q]; y[q] += vy[q];
-      if (!moving && (vx[q] > 0.03 || vx[q] < -0.03 || vy[q] > 0.03 || vy[q] < -0.03 || Math.abs(tx - x[q]) > 0.4 || Math.abs(ty - y[q]) > 0.4)) moving = true;
+      // touch crumble (time based: fly, wait, fill back)
+      const age = t - touchT[q];
+      if (age < TOUCH_BACK + TOUCH_FILL) {
+        active = true;
+        const th = age < TOUCH_BACK ? 1 : 1 - (age - TOUCH_BACK) / TOUCH_FILL;
+        if (th > hA) hA = th;
+        if (u <= 0 && age < TOUCH_FLY) {
+          const k = age / TOUCH_FLY;
+          const dist = (k * 0.35 + k * k * 1.1) * 110;
+          dx = vx[q] * dist + 18 * k + Math.sin(spin[q] + age * 5) * 6 * k;
+          dy = vy[q] * dist - k * k * 55;
+          dA = Math.min(1, (1 - k) * 1.4);
+        }
+      }
+      if (hA > 0) {
+        holeData[cell[q]] = pack(0, 0, 0, Math.round(hA * 255));
+        if (dA > 0.02) {
+          const px = Math.round((hx[q] + dx) * dpr), py = Math.round((hy[q] + dy) * dpr);
+          if (px >= 0 && py >= 0 && px < W - ds && py < H - ds) {
+            const c = dA >= 0.99 ? col[q] : pack(rgb[q * 3], rgb[q * 3 + 1], rgb[q * 3 + 2], Math.round(dA * 255));
+            let row = py * W + px;
+            for (let yy = 0; yy < ds; yy++, row += W) for (let xx = 0; xx < ds; xx++) dustBuf[row + xx] = c;
+          }
+        }
+      }
     }
-    const keepGoing = moving || mouse.on || t < 1.4;
-    if (!keepGoing) {
-      // settled: snap every particle exactly onto its spot so the grid is clean
-      for (let q = 0; q < n; q++) { x[q] = hx[q] + sdx[q] * sp; y[q] = hy[q] + sdy[q] * sp; vx[q] = 0; vy[q] = 0; }
+
+    // the photo with its holes
+    cctx.globalCompositeOperation = 'source-over';
+    cctx.clearRect(0, 0, W, H);
+    cctx.drawImage(img, 0, 0, W, H);
+    hctx.putImageData(hole, 0, 0);
+    cctx.globalCompositeOperation = 'destination-out';
+    cctx.imageSmoothingEnabled = true;
+    cctx.drawImage(holes, 0, 0, W, H);
+    dctx.putImageData(dustImg, 0, 0);
+
+    const crumbling = scrollP > 0.001 || active;
+    fig.classList.toggle('is-crumbling', crumbling);
+    raf = crumbling || pointer.on ? requestAnimationFrame(frame) : 0;
+  }
+  const wake = () => { if (built && !raf) raf = requestAnimationFrame(frame); };
+
+  // pieces are sorted by cell index, so a brush only walks its own rows
+  const lowerBound = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (cell[m] < v) a = m + 1; else b = m; } return a; };
+  const hit = (e) => {
+    if (!built) return;
+    const r = fig.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const rr = R(), r2 = rr * rr, t = performance.now() / 1000;
+    const i0 = Math.max(0, Math.floor((x - rr) / step)), i1 = Math.min(cols - 1, Math.ceil((x + rr) / step));
+    const j0 = Math.max(0, Math.floor((y - rr) / step)), j1 = Math.min(rows - 1, Math.ceil((y + rr) / step));
+    if (i0 > i1 || j0 > j1) return;
+    const last = j1 * cols + cols - 1;
+    for (let q = lowerBound(j0 * cols); q < n && cell[q] <= last; q++) {
+      const i = cell[q] % cols; if (i < i0 || i > i1) continue;
+      const ddx = hx[q] - x, ddy = hy[q] - y, d2 = ddx * ddx + ddy * ddy;
+      if (d2 > r2) continue;
+      if (d2 > r2 * 0.45 && Math.random() < 0.5) continue; // ragged rim
+      if (t - touchT[q] > 0.35) touchT[q] = t - Math.random() * 0.12;
     }
-    draw();
-    raf = keepGoing ? requestAnimationFrame(tick) : 0;
-    if (!keepGoing && sp < 0.001) fig.classList.add('is-rest');
-  }
-
-  const wake = () => {
-    if (!built || reduce) return;
-    fig.classList.remove('is-rest');
-    if (!raf) raf = requestAnimationFrame(tick);
-  };
-
-  function start() {
-    if (!build()) return;
-    fig.classList.add('has-particles');
-    built = true;
-    if (reduce) { draw(); fig.classList.add('is-rest'); return; }
-    t0 = performance.now();
-    raf = requestAnimationFrame(tick);
-  }
-
-  // wait for the photo and for the intro to finish
-  const whenReady = () => {
-    if (root.classList.contains('is-ready')) start();
-    else requestAnimationFrame(whenReady);
-  };
-  if (img.complete && img.naturalWidth) whenReady();
-  else img.addEventListener('load', whenReady, { once: true });
-
-  // the pointer parts the particles
-  const aim = (e) => {
-    const r = canvas.getBoundingClientRect();
-    mouse.x = (e.clientX - r.left) * dpr; mouse.y = (e.clientY - r.top) * dpr; mouse.on = true;
     wake();
   };
-  fig.addEventListener('pointermove', aim);
-  fig.addEventListener('pointerdown', aim);
-  fig.addEventListener('pointerleave', () => { mouse.on = false; wake(); });
-  fig.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') { mouse.on = false; wake(); } });
-  fig.addEventListener('pointercancel', () => { mouse.on = false; wake(); });
+  fig.addEventListener('pointermove', (e) => { pointer.on = true; hit(e); });
+  fig.addEventListener('pointerdown', (e) => { pointer.on = true; hit(e); });
+  fig.addEventListener('pointerleave', () => { pointer.on = false; });
+  fig.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') pointer.on = false; });
+  fig.addEventListener('pointercancel', () => { pointer.on = false; });
 
-  // scrolling past the hero dissolves the portrait; scrolling back rebuilds it
-  if (!reduce) {
-    let st = false;
-    addEventListener('scroll', () => {
-      if (st) return;
-      st = true;
-      requestAnimationFrame(() => {
-        st = false;
-        if (!built) return;
-        const r = fig.getBoundingClientRect();
-        const raw = Math.min(1, Math.max(0, -r.top / (r.height * 0.75)));
-        const eased = raw * raw * (3 - 2 * raw);
-        if (Math.abs(eased - scrollP) > 0.002) { scrollP = eased; wake(); }
-      });
-    }, { passive: true });
-  }
+  // scroll crumbles the whole portrait away
+  let st = false;
+  const readScroll = () => {
+    st = false;
+    if (!built) return;
+    const r = fig.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / (r.height * 0.8)));
+    if (Math.abs(p - scrollP) > 0.0015) { scrollP = p; wake(); }
+  };
+  addEventListener('scroll', () => { if (!st) { st = true; requestAnimationFrame(readScroll); } }, { passive: true });
 
-  // rebuild on resize, keeping the settled portrait
-  let rt = 0, lastW = fig.getBoundingClientRect().width;
+  const start = () => { built = build(); readScroll(); };
+  const ready = () => (img.complete && img.naturalWidth ? start() : img.addEventListener('load', start, { once: true }));
+  if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
+
+  let rt = 0, lastW = 0;
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
       const w = fig.getBoundingClientRect().width;
-      if (!built || Math.abs(w - lastW) < 2) return;
+      if (Math.abs(w - lastW) < 2) return;
       lastW = w;
       cancelAnimationFrame(raf); raf = 0;
-      if (build()) draw();
-    }, 180);
+      built = build();
+      readScroll(); wake();
+    }, 200);
   });
-
-  // pause work when the hero is off screen
-  new IntersectionObserver(([en]) => {
-    if (!en.isIntersecting && raf) { cancelAnimationFrame(raf); raf = 0; }
-    else if (en.isIntersecting && built) wake();
-  }).observe(fig);
 })();

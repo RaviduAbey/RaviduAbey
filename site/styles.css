@@ -867,3 +867,9 @@ html.is-switching main { opacity: 0; filter: blur(6px); }
   .vg-link { min-height: 44px; padding: 0 16px; font-size: .88rem; }
 }
 @media (max-width: 380px) { .vg-cap { max-width: 20ch; } }
+
+/* ---------- portrait disintegration ---------- */
+.portrait__crumb, .portrait__dust { position: absolute; inset: 0; z-index: 2; pointer-events: none; visibility: hidden; }
+.portrait__dust { z-index: 3; }
+.portrait.is-crumbling .portrait__crumb, .portrait.is-crumbling .portrait__dust { visibility: visible; }
+.portrait.is-crumbling .portrait__img { visibility: hidden; }
