@@ -857,8 +857,9 @@ html.is-switching main { opacity: 0; filter: blur(6px); }
 
 @media (max-width: 900px) {
   .hero--vg { min-height: 100svh; }
-  .hero--vg .vg-portrait {
-    left: 50%; bottom: 150px; height: auto; width: min(96vw, 480px);
+  .hero--vg .vg-portrait { left: 50%; bottom: 150px; height: auto; width: min(96vw, 480px); }
+  /* fade the photo's foot, not the dust, which streams past the frame */
+  .hero--vg .portrait__img, .hero--vg .portrait__crumb {
     -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 22%); mask-image: linear-gradient(0deg, transparent 0, #000 22%);
   }
   .vg-foot { left: var(--gutter); right: var(--gutter); bottom: 22px; align-items: flex-end; gap: 16px; }
@@ -873,3 +874,5 @@ html.is-switching main { opacity: 0; filter: blur(6px); }
 .portrait__dust { z-index: 3; }
 .portrait.is-crumbling .portrait__crumb, .portrait.is-crumbling .portrait__dust { visibility: visible; }
 .portrait.is-crumbling .portrait__img { visibility: hidden; }
+
+.portrait__sparks { position: absolute; z-index: 4; pointer-events: none; }
