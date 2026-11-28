@@ -43,6 +43,10 @@
   let n = 0, cell, hx, hy, col, rgb, thr, vx, vy, spin, touchT, ember, edges = [];
   let hole, holeData, dustImg, dustBuf;
   let built = false, raf = 0, scrollP = 0;
+  // entry: the photo assembles from its own embers and ash (the scroll crumble, reversed)
+  let intro = scrollY < 40 ? 1 : 0, introStart = 0;
+  const INTRO_MS = 2600;
+  if (intro) fig.classList.add('is-crumbling');
   const pointer = { on: false };
   const R = () => Math.max(20, Math.min(36, cw * 0.055)); // touch radius, CSS px
 
@@ -115,10 +119,15 @@
 
   function frame(now) {
     const t = now / 1000;
+    if (introStart) {
+      const k = Math.min(1, (now - introStart) / INTRO_MS);
+      intro = Math.pow(1 - k, 2.4); // quick gather, slow settle
+      if (k >= 1) { intro = 0; introStart = 0; }
+    }
     holeData.fill(0);
     dustBuf.fill(0);
     let active = false;
-    const sp = scrollP * 1.32; // so every piece has left before the hero is gone
+    const sp = Math.max(scrollP, intro) * 1.32; // so every piece has left before the hero is gone
     const SPAN = 0.28;         // how much scroll one piece takes to blow away
     const TOUCH_FLY = 1.9, TOUCH_BACK = 1.35, TOUCH_FILL = 0.5;
     const ds = Math.max(1, Math.round(ddpr * 1.1)); // fine grain, device px
@@ -194,7 +203,7 @@
     cctx.drawImage(holes, 0, 0, CW, CH);
     dctx.putImageData(dustImg, 0, 0);
 
-    const crumbling = scrollP > 0.001 || active;
+    const crumbling = scrollP > 0.001 || active || intro > 0;
     fig.classList.toggle('is-crumbling', crumbling);
     raf = crumbling || pointer.on ? requestAnimationFrame(frame) : 0;
   }
@@ -237,7 +246,17 @@
   };
   addEventListener('scroll', () => { if (!st) { st = true; requestAnimationFrame(readScroll); } }, { passive: true });
 
-  const start = () => { built = build(); readScroll(); };
+  const start = () => {
+    built = build(); readScroll();
+    if (!intro) return;
+    if (!built) { intro = 0; fig.classList.remove('is-crumbling'); return; }
+    // begin once the opening screen has cleared
+    const go = () => {
+      if (document.documentElement.classList.contains('is-ready')) { introStart = performance.now() + 150; wake(); }
+      else requestAnimationFrame(go);
+    };
+    go();
+  };
   const ready = () => (img.complete && img.naturalWidth ? start() : img.addEventListener('load', start, { once: true }));
   if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
 
@@ -255,7 +274,7 @@
     for (let tries = 0; tries < 8; tries++) {
       // mostly from the outline (hair, shoulders), some from anywhere in the upper body
       const q = edges.length && Math.random() < 0.78 ? edges[(Math.random() * edges.length) | 0] : (Math.random() * n) | 0;
-      if (scrollP * 1.32 > thr[q]) continue;   // that piece has already blown away
+      if (Math.max(scrollP, intro) * 1.32 > thr[q]) continue;   // that piece is still dust
       if (hy[q] > ch * (0.45 + Math.random() * 0.6)) continue;
       sp.push({ x: hx[q], y: hy[q], vx: (Math.random() - 0.3) * 22, vy: -(40 + Math.random() * 80),
         life: 0, max: 1.6 + Math.random() * 2.4, size: 3.5 + Math.random() * 6, ph: Math.random() * 6.28 });
