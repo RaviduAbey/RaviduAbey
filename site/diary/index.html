@@ -149,6 +149,21 @@
       .print--tall { width: min(74%, 330px) !important; justify-self: start; }
       .print--wide { width: min(92%, 440px) !important; margin: 26px 0 0; justify-self: end; }
     }
+
+    /* a stacked entry: words first, then a row of prints */
+    .entry--stack { grid-template-columns: 1fr; gap: clamp(36px, 5vw, 64px); }
+    .entry--stack .entry__text { max-width: 60ch; }
+    .gallery { display: grid; grid-template-columns: 1.15fr 1.15fr .8fr; gap: clamp(18px, 3vw, 40px); align-items: start; }
+    .gallery .print { width: 100%; }
+    .gallery .print:nth-child(2) { margin-top: 48px; }
+    .gallery .print:nth-child(3) { margin-top: 12px; }
+    @media (max-width: 900px) {
+      .gallery { grid-template-columns: 1fr; justify-items: center; gap: 34px; }
+      .gallery .print { width: min(92%, 440px) !important; margin-top: 0 !important; }
+      .gallery .print:nth-child(odd) { justify-self: start; }
+      .gallery .print:nth-child(even) { justify-self: end; }
+      .gallery .print--narrow { width: min(70%, 320px) !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .js .print, .js .print.is-in { opacity: 1; transform: rotate(var(--rot, 0deg)); transition: none; }
       .print__frame img { transform: none; }
@@ -272,6 +287,37 @@
             </figure>
           </div>
         </article>
+    </section>
+
+    <!-- CHAPTER: The Good Guys -->
+    <section class="chapter wrap" aria-labelledby="ch-tgg">
+      <header class="chapter__head">
+        <h2 id="ch-tgg" class="chapter__title">The Good Guys</h2>
+        <p class="chapter__meta">Maribyrnong, Victoria · 2023–25</p>
+      </header>
+
+      <article class="entry entry--stack" aria-labelledby="e-tgg">
+        <div class="entry__text">
+          <p class="entry__date">The Good Guys · Operations Team Member · 2023–25</p>
+          <h3 id="e-tgg" class="entry__title">The <em>floor</em> team.</h3>
+          <p>Before Milwaukee, there was The Good Guys in Maribyrnong. I worked across the store, the warehouse, deliveries and customer service, keeping stock, orders and Click &amp; Collect moving through every peak season.</p>
+          <p>These are the people I did those shifts with: a takeaway feast squeezed into the back office between jobs, the whole crew out together after hours, and dinner with some of the faces who made the place feel like home.</p>
+        </div>
+        <div class="gallery">
+          <figure class="print" style="--rot:-2deg">
+            <span class="print__frame"><img src="img/tgg-break-room.webp" alt="Rav and his The Good Guys teammates in hi-vis sharing fried chicken in a cramped back office" width="1100" height="825" loading="lazy"></span>
+            <figcaption>Fried chicken in the back office.</figcaption>
+          </figure>
+          <figure class="print" style="--rot:2.2deg">
+            <span class="print__frame"><img src="img/tgg-crew.webp" alt="A big group selfie of Rav with more than a dozen friends outdoors at night" width="1100" height="825" loading="lazy"></span>
+            <figcaption>The crew, after hours.</figcaption>
+          </figure>
+          <figure class="print print--narrow" style="--rot:-1.5deg">
+            <span class="print__frame"><img src="img/tgg-dinner.webp" alt="Rav smiling at a restaurant table with a friend who has an arm around his shoulder" width="700" height="933" loading="lazy"></span>
+            <figcaption>Dinner out.</figcaption>
+          </figure>
+        </div>
+      </article>
     </section>
 
     <section class="d-end wrap">
