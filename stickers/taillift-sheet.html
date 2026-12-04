@@ -8,7 +8,7 @@ html, body { background: #fff; font-family: 'Barlow', Arial, sans-serif; color: 
   page-break-after: always; break-after: page; overflow: hidden; }
 .page:last-child { page-break-after: auto; break-after: auto; }
 .page.tail { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 54mm; gap: 2.5mm 4mm; }
-.page.guide { grid-template-columns: repeat(3, 60mm); grid-auto-rows: 36mm; gap: 3mm 4mm; }
+.page.guide { grid-template-columns: repeat(2, 88mm); grid-auto-rows: 52mm; gap: 3.5mm 6mm; }
 
 /* the dashed line is the cut line */
 .sticker { position: relative; padding: 1mm; outline: 0.2mm dashed #b9bfcc; outline-offset: -0.1mm;
@@ -28,18 +28,20 @@ html, body { background: #fff; font-family: 'Barlow', Arial, sans-serif; color: 
 .tail .sub { color: #4a5070; font-weight: 600; font-size: 1.85mm; white-space: nowrap; }
 .tail .logo { width: 14.19mm; }
 
-/* truck guide sticker */
-.guide .top { flex: 1; display: flex; align-items: center; gap: 2.05mm; padding: 1.2mm 1.4mm 1.2mm 1.6mm; }
-.guide .qr { width: 23mm; height: 23mm; flex: none; }
-.guide .info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.89mm; min-width: 0; }
-.guide .pill { background: #24237e; color: #fff; font-weight: 800; font-size: 2.45mm; line-height: 1;
-  padding: 0.75mm 1.77mm 0.68mm; border-radius: 10mm; letter-spacing: 0.05mm; }
-.guide .title { color: #24237e; font-weight: 800; font-size: 3.61mm; line-height: 1; white-space: nowrap; }
-.guide .sub { color: #4a5070; font-weight: 600; font-size: 1.6mm; line-height: 1.25; }
-.guide .logo { width: 12.95mm; margin-top: 0.27mm; }
-.guide .foot { background: #121433; color: #fff; font-weight: 800; font-size: 2.93mm; letter-spacing: 0.15mm;
-  text-align: center; line-height: 1; padding: 1.64mm 0 1.57mm; white-space: nowrap; }
-.guide .dot { color: #1a9cef; margin: 0 1.09mm; }
+/* truck guide sticker (dashboard size: thicker frame and margin) */
+.sticker.guide { padding: 1.6mm; }
+.guide .frame { border-width: 0.55mm; border-radius: 3mm; }
+.guide .top { flex: 1; display: flex; align-items: center; gap: 3.00mm; padding: 2mm 2.4mm 2mm 2.6mm; }
+.guide .qr { width: 30mm; height: 30mm; flex: none; }
+.guide .info { display: flex; flex-direction: column; align-items: flex-start; gap: 1.30mm; min-width: 0; }
+.guide .pill { background: #24237e; color: #fff; font-weight: 800; font-size: 3.60mm; line-height: 1;
+  padding: 1.10mm 2.60mm 1.00mm; border-radius: 10mm; letter-spacing: 0.05mm; }
+.guide .title { color: #24237e; font-weight: 800; font-size: 5.30mm; line-height: 1; white-space: nowrap; }
+.guide .sub { color: #4a5070; font-weight: 500; font-size: 2.45mm; line-height: 1.25; }
+.guide .logo { width: 19.00mm; margin-top: 0.40mm; }
+.guide .foot { background: #121433; color: #fff; font-weight: 800; font-size: 4.30mm; letter-spacing: 0.15mm;
+  text-align: center; line-height: 1; padding: 2.40mm 0 2.30mm; white-space: nowrap; }
+.guide .dot { color: #1a9cef; margin: 0 1.60mm; }
 </style></head><body><section class="page tail">
 <div class="sticker tail"><div class="frame">
   <div class="band">SCAN ME</div>

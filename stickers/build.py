@@ -106,9 +106,9 @@ GUIDE_STICKER = f"""
   <div class="foot">DIESEL ONLY <span class="dot">•</span> HEIGHT 3.2 m</div>
 </div></div>"""
 
-# Sticker sizes in mm (kept small for truck control boxes).
+# Sticker sizes in mm: tail lift is small for the control box, guide is for the dashboard.
 TAIL_W, TAIL_H = 40, 54      # 20 per A4 sheet
-GUIDE_W, GUIDE_H = 60, 36    # 21 per A4 sheet
+GUIDE_W, GUIDE_H = 88, 52    # 10 per A4 sheet (dashboard)
 
 
 def mm(v):
@@ -128,7 +128,7 @@ html, body {{ background: #fff; font-family: 'Barlow', Arial, sans-serif; color:
   page-break-after: always; break-after: page; overflow: hidden; }}
 .page:last-child {{ page-break-after: auto; break-after: auto; }}
 .page.tail {{ grid-template-columns: repeat(4, {TAIL_W}mm); grid-auto-rows: {TAIL_H}mm; gap: 2.5mm 4mm; }}
-.page.guide {{ grid-template-columns: repeat(3, {GUIDE_W}mm); grid-auto-rows: {GUIDE_H}mm; gap: 3mm 4mm; }}
+.page.guide {{ grid-template-columns: repeat(2, {GUIDE_W}mm); grid-auto-rows: {GUIDE_H}mm; gap: 3.5mm 6mm; }}
 
 /* the dashed line is the cut line */
 .sticker {{ position: relative; padding: 1mm; outline: 0.2mm dashed #b9bfcc; outline-offset: -0.1mm;
@@ -148,14 +148,16 @@ html, body {{ background: #fff; font-family: 'Barlow', Arial, sans-serif; color:
 .tail .sub {{ color: {MUTED}; font-weight: 600; font-size: 1.85mm; white-space: nowrap; }}
 .tail .logo {{ width: {mm(22 * t)}; }}
 
-/* truck guide sticker */
-.guide .top {{ flex: 1; display: flex; align-items: center; gap: {mm(3 * g)}; padding: 1.2mm 1.4mm 1.2mm 1.6mm; }}
-.guide .qr {{ width: 23mm; height: 23mm; flex: none; }}
+/* truck guide sticker (dashboard size: thicker frame and margin) */
+.sticker.guide {{ padding: 1.6mm; }}
+.guide .frame {{ border-width: 0.55mm; border-radius: 3mm; }}
+.guide .top {{ flex: 1; display: flex; align-items: center; gap: {mm(3 * g)}; padding: 2mm 2.4mm 2mm 2.6mm; }}
+.guide .qr {{ width: 30mm; height: 30mm; flex: none; }}
 .guide .info {{ display: flex; flex-direction: column; align-items: flex-start; gap: {mm(1.3 * g)}; min-width: 0; }}
 .guide .pill {{ background: {NAVY}; color: #fff; font-weight: 800; font-size: {mm(3.6 * g)}; line-height: 1;
   padding: {mm(1.1 * g)} {mm(2.6 * g)} {mm(1 * g)}; border-radius: 10mm; letter-spacing: 0.05mm; }}
 .guide .title {{ color: {NAVY}; font-weight: 800; font-size: {mm(5.3 * g)}; line-height: 1; white-space: nowrap; }}
-.guide .sub {{ color: {MUTED}; font-weight: 600; font-size: 1.6mm; line-height: 1.25; }}
+.guide .sub {{ color: {MUTED}; font-weight: 500; font-size: 2.45mm; line-height: 1.25; }}
 .guide .logo {{ width: {mm(19 * g)}; margin-top: {mm(0.4 * g)}; }}
 .guide .foot {{ background: {INK}; color: #fff; font-weight: 800; font-size: {mm(4.3 * g)}; letter-spacing: 0.15mm;
   text-align: center; line-height: 1; padding: {mm(2.4 * g)} 0 {mm(2.3 * g)}; white-space: nowrap; }}
@@ -175,7 +177,7 @@ def doc(*pages):
 
 
 TAIL_PAGE = page("tail", TAIL_STICKER, 20)
-GUIDE_PAGE = page("guide", GUIDE_STICKER, 21)
+GUIDE_PAGE = page("guide", GUIDE_STICKER, 10)
 
 (HERE / "sheets.html").write_text(doc(TAIL_PAGE, GUIDE_PAGE))
 (HERE / "taillift-sheet.html").write_text(doc(TAIL_PAGE))
