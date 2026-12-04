@@ -7,7 +7,7 @@ import base64
 import pathlib
 
 import qrcode
-from qrcode.constants import ERROR_CORRECT_H
+from qrcode.constants import ERROR_CORRECT_Q
 
 HERE = pathlib.Path(__file__).parent
 BASE_URL = "https://aj-truck-guide.aandjayvehicleinspection.workers.dev/"
@@ -30,7 +30,7 @@ LOGO = b64("assets/aj-logo.png")
 
 
 def qr_svg(url):
-    qr = qrcode.QRCode(error_correction=ERROR_CORRECT_H, border=0)
+    qr = qrcode.QRCode(error_correction=ERROR_CORRECT_Q, border=0)
     qr.add_data(url)
     qr.make(fit=True)
     m = qr.get_matrix()
@@ -41,7 +41,7 @@ def qr_svg(url):
     def in_finder(r, c):
         return (r < 7 and c < 7) or (r < 7 and c >= n - 7) or (r >= n - 7 and c < 7)
 
-    # clear a circle in the middle for the emblem (H level corrects ~30%)
+    # clear a circle in the middle for the emblem (Q level corrects ~25%; fewer, bigger modules at small sizes)
     cx = cy = n / 2
     rad = n * 0.135
 
@@ -106,6 +106,18 @@ GUIDE_STICKER = f"""
   <div class="foot">DIESEL ONLY <span class="dot">•</span> HEIGHT 3.2 m</div>
 </div></div>"""
 
+# Sticker sizes in mm (kept small for truck control boxes).
+TAIL_W, TAIL_H = 40, 54      # 20 per A4 sheet
+GUIDE_W, GUIDE_H = 60, 36    # 21 per A4 sheet
+
+
+def mm(v):
+    return f"{v:.2f}mm"
+
+
+t = TAIL_W / 62    # design was drawn at 62 mm wide; scale everything from that
+g = GUIDE_W / 88   # design was drawn at 88 mm wide
+
 CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap');
 @page {{ size: A4; margin: 0; }}
@@ -115,40 +127,39 @@ html, body {{ background: #fff; font-family: 'Barlow', Arial, sans-serif; color:
 .page {{ width: 210mm; height: 297mm; display: grid; align-content: center; justify-content: center;
   page-break-after: always; break-after: page; overflow: hidden; }}
 .page:last-child {{ page-break-after: auto; break-after: auto; }}
-.page.tail {{ grid-template-columns: repeat(3, 62mm); grid-auto-rows: 86mm; gap: 4mm 3mm; }}
-.page.guide {{ grid-template-columns: repeat(2, 88mm); grid-auto-rows: 52mm; gap: 3.5mm 6mm; }}
+.page.tail {{ grid-template-columns: repeat(4, {TAIL_W}mm); grid-auto-rows: {TAIL_H}mm; gap: 2.5mm 4mm; }}
+.page.guide {{ grid-template-columns: repeat(3, {GUIDE_W}mm); grid-auto-rows: {GUIDE_H}mm; gap: 3mm 4mm; }}
 
 /* the dashed line is the cut line */
-.sticker {{ position: relative; padding: 1.6mm; outline: 0.2mm dashed #b9bfcc; outline-offset: -0.1mm;
-  border-radius: 1mm; }}
-.frame {{ width: 100%; height: 100%; border: 0.55mm solid {NAVY}; border-radius: 3mm; overflow: hidden;
+.sticker {{ position: relative; padding: 1mm; outline: 0.2mm dashed #b9bfcc; outline-offset: -0.1mm;
+  border-radius: 0.8mm; }}
+.frame {{ width: 100%; height: 100%; border: 0.4mm solid {NAVY}; border-radius: 2mm; overflow: hidden;
   display: flex; flex-direction: column; background: #fff; }}
 .qr {{ display: block; }}
 .logo {{ display: block; height: auto; }}
 
-/* tail lift sticker 62 x 86 mm */
-.tail .band {{ background: {NAVY}; color: #fff; font-weight: 800; font-size: 9.4mm; letter-spacing: 0.2mm;
-  text-align: center; line-height: 1; padding: 2.6mm 0 2.3mm; }}
+/* tail lift sticker */
+.tail .band {{ background: {NAVY}; color: #fff; font-weight: 800; font-size: {mm(9.4 * t)}; letter-spacing: 0.1mm;
+  text-align: center; line-height: 1; padding: {mm(2.4 * t)} 0 {mm(2.1 * t)}; }}
 .tail .body {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 2.4mm 2mm 2.6mm; text-align: center; }}
-.tail .qr {{ width: 36mm; height: 36mm; }}
-.tail .title {{ color: {NAVY}; font-weight: 800; font-size: 5.6mm; line-height: 1.02; letter-spacing: -0.1mm; }}
-.tail .sub {{ color: {MUTED}; font-weight: 500; font-size: 2.65mm; }}
-.tail .logo {{ width: 22mm; }}
+  padding: {mm(1.8 * t)} 1mm {mm(2 * t)}; text-align: center; }}
+.tail .qr {{ width: 25mm; height: 25mm; }}
+.tail .title {{ color: {NAVY}; font-weight: 800; font-size: {mm(5.6 * t)}; line-height: 1.02; }}
+.tail .sub {{ color: {MUTED}; font-weight: 600; font-size: 1.85mm; white-space: nowrap; }}
+.tail .logo {{ width: {mm(22 * t)}; }}
 
-/* truck guide sticker 88 x 52 mm */
-.guide .top {{ flex: 1; display: flex; align-items: center; gap: 3.2mm; padding: 2mm 2.4mm 2mm 2.6mm; }}
-.guide .qr {{ width: 30mm; height: 30mm; flex: none; }}
-.guide .info {{ display: flex; flex-direction: column; align-items: flex-start; gap: 1.3mm; }}
-.guide .pill {{ background: {NAVY}; color: #fff; font-weight: 800; font-size: 3.6mm; line-height: 1;
-  padding: 1.1mm 2.6mm 1mm; border-radius: 10mm; letter-spacing: 0.1mm; }}
-.guide .title {{ color: {NAVY}; font-weight: 800; font-size: 5.3mm; line-height: 1; letter-spacing: -0.1mm;
-  white-space: nowrap; }}
-.guide .sub {{ color: {MUTED}; font-weight: 500; font-size: 2.45mm; white-space: nowrap; }}
-.guide .logo {{ width: 19mm; margin-top: 0.6mm; }}
-.guide .foot {{ background: {INK}; color: #fff; font-weight: 800; font-size: 4.3mm; letter-spacing: 0.25mm;
-  text-align: center; line-height: 1; padding: 2.5mm 0 2.4mm; }}
-.guide .dot {{ color: {SKY}; margin: 0 1.6mm; }}
+/* truck guide sticker */
+.guide .top {{ flex: 1; display: flex; align-items: center; gap: {mm(3 * g)}; padding: 1.2mm 1.4mm 1.2mm 1.6mm; }}
+.guide .qr {{ width: 23mm; height: 23mm; flex: none; }}
+.guide .info {{ display: flex; flex-direction: column; align-items: flex-start; gap: {mm(1.3 * g)}; min-width: 0; }}
+.guide .pill {{ background: {NAVY}; color: #fff; font-weight: 800; font-size: {mm(3.6 * g)}; line-height: 1;
+  padding: {mm(1.1 * g)} {mm(2.6 * g)} {mm(1 * g)}; border-radius: 10mm; letter-spacing: 0.05mm; }}
+.guide .title {{ color: {NAVY}; font-weight: 800; font-size: {mm(5.3 * g)}; line-height: 1; white-space: nowrap; }}
+.guide .sub {{ color: {MUTED}; font-weight: 600; font-size: 1.6mm; line-height: 1.25; }}
+.guide .logo {{ width: {mm(19 * g)}; margin-top: {mm(0.4 * g)}; }}
+.guide .foot {{ background: {INK}; color: #fff; font-weight: 800; font-size: {mm(4.3 * g)}; letter-spacing: 0.15mm;
+  text-align: center; line-height: 1; padding: {mm(2.4 * g)} 0 {mm(2.3 * g)}; white-space: nowrap; }}
+.guide .dot {{ color: {SKY}; margin: 0 {mm(1.6 * g)}; }}
 """
 
 
@@ -163,8 +174,8 @@ def doc(*pages):
     )
 
 
-TAIL_PAGE = page("tail", TAIL_STICKER, 9)
-GUIDE_PAGE = page("guide", GUIDE_STICKER, 10)
+TAIL_PAGE = page("tail", TAIL_STICKER, 20)
+GUIDE_PAGE = page("guide", GUIDE_STICKER, 21)
 
 (HERE / "sheets.html").write_text(doc(TAIL_PAGE, GUIDE_PAGE))
 (HERE / "taillift-sheet.html").write_text(doc(TAIL_PAGE))

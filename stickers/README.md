@@ -1,6 +1,6 @@
 # A&Jay truck stickers (A4 print sheets)
 
-- `AJ-truck-stickers-A4.pdf` – page 1: 9 × tail lift stickers (62 × 86 mm), page 2: 10 × truck guide stickers (88 × 52 mm)
+- `AJ-truck-stickers-A4.pdf` – page 1: 20 × tail lift stickers (40 × 54 mm), page 2: 21 × truck guide stickers (60 × 36 mm) – sized for truck control boxes. Change `TAIL_W`/`GUIDE_W` in build.py to resize.
 - `AJ-taillift-stickers-A4.pdf`, `AJ-truck-guide-stickers-A4.pdf` – one sheet type each
 
 Print at **100% / Actual size** (not "Fit to page"), colour, on A4 sticker paper. Cut along the dashed lines.
