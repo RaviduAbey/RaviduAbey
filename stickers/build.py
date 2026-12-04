@@ -103,7 +103,7 @@ GUIDE_STICKER = f"""
       {LOGO_IMG}
     </div>
   </div>
-  <div class="foot">DIESEL ONLY <span class="dot">•</span> HEIGHT 3.2 m</div>
+  <div class="foot">DIESEL ONLY <span class="dot">•</span> HEIGHT 3.4 m</div>
 </div></div>"""
 
 # Sticker sizes in mm: tail lift is small for the control box, guide is for the dashboard.
